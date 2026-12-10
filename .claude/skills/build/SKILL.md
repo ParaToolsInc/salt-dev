@@ -21,8 +21,9 @@ Build the project Docker images:
      docker update --cpus 8 "$(docker ps -qf 'name=buildx_buildkit_salt-8cpu')"
      ```
    - Check memory: `docker info --format '{{.MemTotal}}'` -- warn user if < 22 GB
-3. Build base image, reusing CI's GHCR layer cache. `<ref>` is the tag at HEAD
-   if any, else the branch, with `/` replaced by `-` (CI's cache tag naming).
+3. Build base image, reusing CI's GHCR layer cache. `<ref>` is the branch, or
+   the tag at HEAD if HEAD is detached, with `/` replaced by `-` (CI's
+   `GITHUB_REF_NAME` cache tag naming).
    `AVAIL_MEM_KB` must match CI (see Current State); ARG values are part of the
    LLVM step's cache key, so the Dockerfile default misses the LLVM layer.
    - First run `docker buildx build --builder salt-8cpu --check .` -- abort
@@ -40,9 +41,9 @@ Build the project Docker images:
 4. If $ARGUMENTS contains "devtools" or "all":
    - First run `docker buildx build --builder salt-8cpu --check -f Dockerfile.devtools .`
      -- abort if it fails
-   - Build devtools. `<base tag>` is the tag at HEAD without its leading `v`
-     if any, else `<ref>` (CI's `BASE_TAG`). The base layer must match CI's
-     for the cache to hit. If `paratools/salt-dev:<base tag>` is not
+   - Build devtools. `<base tag>` is `<ref>` on a branch, or the tag
+     without its leading `v` if HEAD is detached (CI's `BASE_TAG`). The base
+     layer must match CI's for the cache to hit. If `paratools/salt-dev:<base tag>` is not
      published, omit `BASE_TAG` (defaults to `latest`) and expect a miss.
      ```bash
      docker buildx build --builder salt-8cpu -f Dockerfile.devtools \
