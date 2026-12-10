@@ -297,7 +297,7 @@ if [[ "$WARN_UNTRACKED" == true ]]; then
   manifest_list=$(printf '%s\n' "${DOCKERFILES[@]}" "${SHELL_SCRIPTS[@]}" "${WORKFLOWS[@]}" "${JSON_FILES[@]}" "${CONFIG_FILES[@]}")
   untracked=()
   while IFS= read -r f; do
-    if ! printf '%s\n' "$manifest_list" | grep -qxF "$f"; then
+    if ! grep -qxF "$f" <<< "$manifest_list"; then
       untracked+=("$f")
     fi
   done < <(git ls-files --cached --others --exclude-standard \

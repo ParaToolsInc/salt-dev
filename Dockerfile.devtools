@@ -32,8 +32,8 @@ set -euo pipefail
   apt-get update
   apt-get install -y --no-install-recommends curl gpg
   curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg -o /tmp/gh-cli.gpg
-  gpg --with-colons --import-options show-only --import /tmp/gh-cli.gpg 2>/dev/null \
-    | grep -q "fpr:::::::::7F38BBB59D064DBCB3D84D725612B36462313325:" \
+  grep -q "fpr:::::::::7F38BBB59D064DBCB3D84D725612B36462313325:" \
+    < <(gpg --with-colons --import-options show-only --import /tmp/gh-cli.gpg 2>/dev/null) \
     || { echo "ERROR: GitHub CLI GPG key fingerprint mismatch!"; exit 1; }
   gpg --dearmor -o /usr/share/keyrings/githubcli-archive-keyring.gpg < /tmp/gh-cli.gpg
   rm /tmp/gh-cli.gpg
@@ -143,6 +143,8 @@ RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 # Switch to salt user for runtime
 # Explicit HOME survives --user overrides (Docker defaults HOME=/ for unknown UIDs)
 ENV HOME=/home/salt
+# UID unpinned by design (match host UID via --user at runtime)
+# hadolint ignore=DL3066
 USER salt
 WORKDIR /home/salt/src
 

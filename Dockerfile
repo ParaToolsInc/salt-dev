@@ -47,7 +47,7 @@ set -euo pipefail
   if mkdir llvm-project && git --git-dir=/git/llvm-project.git -C llvm-project pull origin release/${LLVM_VER}.x --ff-only
   then
     echo "WARNING: Using cached llvm git repository and pulling updates"
-    cp -r /git/llvm-project.git /llvm-project/.git
+    cp -R /git/llvm-project.git /llvm-project/.git
     git -C /llvm-project reset --hard HEAD
   else
     echo "Cloning a fresh LLVM repository"
@@ -59,7 +59,7 @@ set -euo pipefail
     if [ -f /llvm-project/.git ]; then
       rm -f /llvm-project/.git
     fi
-    cp -r /git/llvm-project.git /llvm-project/.git
+    cp -R /git/llvm-project.git /llvm-project/.git
   fi
   cd llvm-project/llvm
   mkdir build
