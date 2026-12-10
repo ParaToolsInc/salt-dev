@@ -15,8 +15,10 @@ on:
   schedule:
     - cron: "41 1 * * 1"
   push:
-    branches:
-      - "**"
+    # Dependabot runs lack Actions secrets (Docker Hub login would fail)
+    # and must not publish images; its pull_request runs test the update
+    branches-ignore:
+      - "dependabot/**"
     tags:
       - "v*.*.*"
   pull_request:
