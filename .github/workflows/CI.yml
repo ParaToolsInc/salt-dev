@@ -62,17 +62,13 @@ jobs:
         name: Checkout
         uses: actions/checkout@v6
       -
-        name: Install hadolint
+        name: Install lint tools
         run: |
-          HADOLINT_VERSION=v2.14.0
-          curl -sL "https://github.com/hadolint/hadolint/releases/download/${HADOLINT_VERSION}/hadolint-Linux-x86_64" \
-            -o /usr/local/bin/hadolint
-          chmod +x /usr/local/bin/hadolint
-      -
-        name: Install actionlint
-        run: |
-          bash <(curl -sL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash)
-          mv actionlint /usr/local/bin/
+          # Digest-pinned in ci/Dockerfile.lint-tools (bumped by Dependabot);
+          # GITHUB_PATH prepends, so these shadow the runner's shellcheck
+          docker buildx build -f ci/Dockerfile.lint-tools \
+            --output type=local,dest="${RUNNER_TEMP}/lint-tools" ci
+          echo "${RUNNER_TEMP}/lint-tools" >> "$GITHUB_PATH"
       -
         name: Run linters
         run: bash lint.sh --verbose

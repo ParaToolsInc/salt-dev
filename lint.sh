@@ -48,6 +48,12 @@ DOCKERFILES=(
   Dockerfile.devtools
 )
 
+# CI-only Dockerfiles: not image build inputs, so exempt from the CI
+# path-filter check that DOCKERFILES must pass
+CI_DOCKERFILES=(
+  ci/Dockerfile.lint-tools
+)
+
 SHELL_SCRIPTS=(
   lint.sh
   build-devtools.sh
@@ -78,6 +84,7 @@ JSON_FILES=(
 CONFIG_FILES=(
   .actionlint.yaml
   .hadolint.yaml
+  .github/dependabot.yml
 )
 
 # --- Helpers ---
@@ -144,7 +151,7 @@ if [[ -n "$SINGLE_FILE" ]]; then
   case "$base" in
     Dockerfile*)  exec hadolint "${HADOLINT_ARGS[@]}" "$SINGLE_FILE" ;;
     *.sh)         exec shellcheck "${SHELLCHECK_ARGS[@]}" "$SINGLE_FILE" ;;
-    .actionlint.yaml|.hadolint.yaml) exit 0 ;;  # validated implicitly by their tools
+    .actionlint.yaml|.hadolint.yaml|dependabot.yml) exit 0 ;;  # validated implicitly by their tools
     *.yml|*.yaml) exec actionlint "${ACTIONLINT_ARGS[@]}" "$SINGLE_FILE" ;;
     *.json)       exec jq empty "$SINGLE_FILE" ;;
     *)            printf "Unknown file type: %s\n" "$SINGLE_FILE" >&2; exit 1 ;;
@@ -153,7 +160,7 @@ fi
 
 # --- Validate manifest entries exist ---
 missing_files=()
-for f in "${DOCKERFILES[@]}" "${SHELL_SCRIPTS[@]}" "${WORKFLOWS[@]}" "${JSON_FILES[@]}" "${CONFIG_FILES[@]}"; do
+for f in "${DOCKERFILES[@]}" "${CI_DOCKERFILES[@]}" "${SHELL_SCRIPTS[@]}" "${WORKFLOWS[@]}" "${JSON_FILES[@]}" "${CONFIG_FILES[@]}"; do
   [[ -f "$f" ]] || missing_files+=("$f")
 done
 if [[ ${#missing_files[@]} -gt 0 ]]; then
@@ -165,7 +172,7 @@ fi
 warnings=0
 
 # --- Full run: all tracked files ---
-run_check "hadolint" hadolint "${HADOLINT_ARGS[@]}" "${DOCKERFILES[@]}"
+run_check "hadolint" hadolint "${HADOLINT_ARGS[@]}" "${DOCKERFILES[@]}" "${CI_DOCKERFILES[@]}"
 run_check "shellcheck" shellcheck "${SHELLCHECK_ARGS[@]}" "${SHELL_SCRIPTS[@]}"
 # Suppressions managed in .actionlint.yaml
 run_check "actionlint" actionlint "${ACTIONLINT_ARGS[@]}" "${WORKFLOWS[@]}"
@@ -294,7 +301,7 @@ run_check "CI path-filter coverage" ci_filter_check
 
 # --- Warn about untracked lintable files ---
 if [[ "$WARN_UNTRACKED" == true ]]; then
-  manifest_list=$(printf '%s\n' "${DOCKERFILES[@]}" "${SHELL_SCRIPTS[@]}" "${WORKFLOWS[@]}" "${JSON_FILES[@]}" "${CONFIG_FILES[@]}")
+  manifest_list=$(printf '%s\n' "${DOCKERFILES[@]}" "${CI_DOCKERFILES[@]}" "${SHELL_SCRIPTS[@]}" "${WORKFLOWS[@]}" "${JSON_FILES[@]}" "${CONFIG_FILES[@]}")
   untracked=()
   while IFS= read -r f; do
     if ! grep -qxF "$f" <<< "$manifest_list"; then

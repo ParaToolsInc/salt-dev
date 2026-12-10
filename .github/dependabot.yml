@@ -18,3 +18,11 @@ updates:
       interval: weekly
     commit-message:
       prefix: build
+
+  # CI lint tool images in ci/Dockerfile.lint-tools
+  - package-ecosystem: docker
+    directory: /ci
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci
