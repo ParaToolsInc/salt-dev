@@ -25,6 +25,8 @@ Build the project Docker images:
    if any, else the branch, with `/` replaced by `-` (CI's cache tag naming).
    `AVAIL_MEM_KB` must match CI (see Current State); ARG values are part of the
    LLVM step's cache key, so the Dockerfile default misses the LLVM layer.
+   - First run `docker buildx build --builder salt-8cpu --check .` -- abort
+     if it fails (parses with the `# syntax=` frontend; no RUN steps execute)
    ```bash
    docker buildx build --builder salt-8cpu --pull \
      --build-arg AVAIL_MEM_KB=<CI value> \
@@ -36,6 +38,8 @@ Build the project Docker images:
    - Warm check: the `build-llvm` step shows `CACHED`. If ninja starts
      compiling LLVM, tell the user the registry cache missed.
 4. If $ARGUMENTS contains "devtools" or "all":
+   - First run `docker buildx build --builder salt-8cpu --check -f Dockerfile.devtools .`
+     -- abort if it fails
    - Build devtools. `<base tag>` is the tag at HEAD without its leading `v`
      if any, else `<ref>` (CI's `BASE_TAG`). The base layer must match CI's
      for the cache to hit. If `paratools/salt-dev:<base tag>` is not
@@ -47,6 +51,8 @@ Build the project Docker images:
        --cache-from type=registry,ref=ghcr.io/paratoolsinc/salt-dev-tools:buildcache-<ref> \
        -t salt-dev-tools --load .
      ```
+   - Smoke test the tools copied from pinned image stages:
+     `docker run --rm salt-dev-tools bash -c 'actionlint --version && shellcheck --version'`
 5. Report build success/failure and image sizes via `docker images | grep salt-dev`
 6. If $ARGUMENTS contains "intel" or "ifx":
    - `docker run -it --name salt-ifx salt-dev-tools install-intel-ifx.sh --trust-intel-repo`

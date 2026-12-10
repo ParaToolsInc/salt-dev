@@ -1,6 +1,6 @@
-# syntax=docker/dockerfile:1.4
+# syntax=docker/dockerfile:1
 # Stage 1. Check out LLVM source code and run the build.
-FROM debian:13 AS builder
+FROM debian:13@sha256:3cda3ca472ce45507a5109c6a3907093e24d9ae67d55954c9a07a45665dafba2 AS builder
 LABEL maintainer="ParaTools Inc."
 SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
 
@@ -272,7 +272,7 @@ set -euo pipefail
 EOC
 
 # Stage 2. Produce a minimal release image with build results.
-FROM debian:13
+FROM debian:13@sha256:3cda3ca472ce45507a5109c6a3907093e24d9ae67d55954c9a07a45665dafba2
 LABEL maintainer="ParaTools Inc."
 SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
 # Create the docker group with GID 967

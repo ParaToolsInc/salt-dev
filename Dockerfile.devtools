@@ -1,8 +1,14 @@
-# syntax=docker/dockerfile:1.4
+# syntax=docker/dockerfile:1
 # Devtools image extending salt-dev with interactive development tools.
 # Build: docker buildx build -f Dockerfile.devtools -t salt-dev-tools --load .
 ARG BASE_TAG=latest
 ARG BASE_IMAGE=paratools/salt-dev
+
+# Tool images copied into the final stage. Pinned as FROM stages so
+# Dependabot can bump them (it does not read COPY --from=<image>).
+FROM rhysd/actionlint:1.7.11@sha256:6f03470d0152251d7f07f7c4dc019dbe7024c72cd952f839544c7798843efa8f AS actionlint
+FROM koalaman/shellcheck:v0.10.0@sha256:2097951f02e735b613f4a34de20c40f937a6c8f18ecb170612c88c34517221fb AS shellcheck
+
 FROM ${BASE_IMAGE}:${BASE_TAG}
 LABEL maintainer="ParaTools Inc."
 SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
@@ -52,7 +58,6 @@ set -euo pipefail
     nodejs npm \
     python3 \
     ripgrep \
-    shellcheck \
     silversearcher-ag \
     socat \
     sudo \
@@ -117,20 +122,9 @@ set -euo pipefail
   rm -rf /tmp/fpm
 EOC
 
-# Install actionlint (GitHub Actions workflow linter)
-# https://github.com/rhysd/actionlint/releases
-ARG ACTIONLINT_VERSION=1.7.11
-ARG ACTIONLINT_SHA256=900919a84f2229bac68ca9cd4103ea297abc35e9689ebb842c6e34a3d1b01b0a
-RUN <<EOC
-#!/usr/bin/env bash
-set -euo pipefail
-  curl -fsSL "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz" \
-    -o /tmp/actionlint.tar.gz
-  echo "${ACTIONLINT_SHA256}  /tmp/actionlint.tar.gz" | sha256sum -c -
-  tar -xzf /tmp/actionlint.tar.gz -C /usr/local/bin actionlint
-  chmod +x /usr/local/bin/actionlint
-  rm /tmp/actionlint.tar.gz
-EOC
+# Install actionlint and shellcheck (static binaries) from the pinned stages
+COPY --from=actionlint /usr/local/bin/actionlint /usr/local/bin/actionlint
+COPY --from=shellcheck /bin/shellcheck /usr/local/bin/shellcheck
 
 # Copy Intel IFX installer script (run manually when needed)
 COPY install-intel-ifx.sh /usr/local/bin/install-intel-ifx.sh
