@@ -14,6 +14,7 @@ git clone --recursive git@github.com:ParaToolsInc/salt-dev.git # patches/ submod
 
 - Hadolint suppressions: prefer inline `# hadolint ignore=DLxxxx` on the line directly above the instruction; put rationale on a separate comment line above
 - Supply chain: verify downloads with sha256, pin GPG fingerprints
+- Pin GitHub Actions by full commit SHA with a `# vX.Y.Z` comment, and Docker images as `image:tag@sha256:...`; Dependabot updates the SHA and comment together
 - Version tags: `v*.*.*` semver
 
 ## Gotchas
